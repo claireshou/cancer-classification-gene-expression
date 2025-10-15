@@ -1,0 +1,42 @@
+import pandas as pd
+import numpy as np
+
+# loading training and testing dataset
+df_train = pd.read_csv('data/leukemia_dataset/data_set_ALL_AML_train.csv')
+df_test = pd.read_csv('data/leukemia_dataset/data_set_ALL_AML_independent.csv')
+
+# drop call columns because they are mainly for "human interpretability"
+train_call_col = [col for col in df_train.columns if "call" in col]
+test_call_col = [col for col in df_test.columns if "call" in col]
+df_train.drop(train_call_col, axis=1, inplace=True)
+df_test.drop(test_call_col, axis=1, inplace=True)
+
+# drop gene description (redundant Gene Accession Number is good enough)
+df_train.drop('Gene Description', axis=1, inplace=True)
+df_test.drop('Gene Description', axis=1, inplace=True)
+
+print(df_train.head())
+print(df_test.head())
+
+
+# transpose data to such that each row is a patient and reset column name
+df_train_t = df_train.set_index('Gene Accession Number').T
+df_test_t = df_test.set_index('Gene Accession Number').T
+
+print(df_train_t.head())
+print(df_test_t.head())
+
+# add ground truth labels to train data
+
+df_gt = pd.read_csv('data/leukemia_dataset/actual.csv')
+df_gt['cancer_type'] = df_gt['cancer'].apply(lambda x: 1 if x == 'AML' else 0) # ALL is 0 and AML is 1 (binary classification)
+
+df_train_t.index = df_train_t.index.astype(int)
+df_test_t.index = df_test_t.index.astype(int)
+df_train_t = pd.merge(df_train_t, df_gt[['patient', 'cancer_type']], left_index=True, right_on='patient').drop(columns='patient')
+df_test_t = pd.merge(df_test_t, df_gt[['patient', 'cancer_type']], left_index=True, right_on='patient').drop(columns='patient')
+
+print(df_gt.head(30))
+print(df_train_t.head(30))
+print(df_test_t.head(30))
+
