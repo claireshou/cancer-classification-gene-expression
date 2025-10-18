@@ -1,5 +1,6 @@
 import pandas as pd
 from src.paths import Paths
+from sklearn.preprocessing import StandardScaler
 
 # loading training and testing dataset
 df_train = pd.read_csv(Paths.LeukemiaDataset.train)
@@ -29,3 +30,18 @@ df_train_t.index = df_train_t.index.astype(int)
 df_test_t.index = df_test_t.index.astype(int)
 df_train_t = pd.merge(df_train_t, df_gt[['patient', 'cancer_type']], left_index=True, right_on='patient').drop(columns='patient')
 df_test_t = pd.merge(df_test_t, df_gt[['patient', 'cancer_type']], left_index=True, right_on='patient').drop(columns='patient')
+
+
+# Apply normalization
+scaler = StandardScaler()
+train_columns = df_train_t.columns
+df_train_t[train_columns] = scaler.fit_transform(df_train_t[train_columns])
+test_columns = df_test_t.columns
+df_test_t[test_columns] = scaler.transform(df_test_t[test_columns])
+
+# make sure the preprocessed directory exists
+Paths.PreprocessedDataset.ensure_dir()
+
+# Save to new CSV files
+df_train_t.to_csv(Paths.PreprocessedDataset.train)
+df_test_t.to_csv(Paths.PreprocessedDataset.test)
