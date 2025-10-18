@@ -1,5 +1,5 @@
 import pandas as pd
-from src.paths import Paths
+from paths import Paths
 from sklearn.preprocessing import StandardScaler
 
 # loading training and testing dataset
@@ -34,9 +34,9 @@ df_test_t = pd.merge(df_test_t, df_gt[['patient', 'cancer_type']], left_index=Tr
 
 # Apply normalization
 scaler = StandardScaler()
-train_columns = df_train_t.columns
+train_columns = df_train_t.columns[:-1]
 df_train_t[train_columns] = scaler.fit_transform(df_train_t[train_columns])
-test_columns = df_test_t.columns
+test_columns = df_test_t.columns[:-1]
 df_test_t[test_columns] = scaler.transform(df_test_t[test_columns])
 
 # make sure the preprocessed directory exists
