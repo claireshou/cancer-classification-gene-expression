@@ -11,7 +11,7 @@ class Paths:
     @dataclass
     class LeukemiaDataset:
         train = "data/leukemia_dataset/data_set_ALL_AML_train.csv"
-        test = "data/leukemia_dataset/data_set_ALL_AML_train.csv"
+        test = "data/leukemia_dataset/data_set_ALL_AML_independent.csv"
 
         actual = "data/leukemia_dataset/actual.csv"
 
