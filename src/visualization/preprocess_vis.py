@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 from paths import FIGURES_DIR
 
 def plot_class_balance(labels, title):
@@ -9,9 +10,8 @@ def plot_class_balance(labels, title):
     """
     # count each class
     unique, counts = np.unique(labels, return_counts=True)
-
     plt.figure(figsize=(6, 4))
-    plt.bar(unique.astype(str), counts)
+    plt.bar(["ALL", "AML"], counts)
     plt.xlabel("Class")
     plt.ylabel("Count")
     plt.title(title)
@@ -69,4 +69,15 @@ def plot_feature_importances(df, top_k=20):
     plt.tight_layout()
     save_path = FIGURES_DIR / "feature-importance.png"
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
+    plt.close()
+
+def plot_confusion_matrix(y_labels, predictions):
+    """
+    Confustion matrix for random forest classifier
+    """
+    plt.figure(figsize=(8,6))
+    save_path = FIGURES_DIR / "confusion-matrix.png"
+    ConfusionMatrixDisplay.from_predictions(y_labels, predictions, display_labels=["ALL", "AML"])
+    plt.title("Confusion matrix for random forest classifier")
+    plt.savefig(save_path, dpi = 300, bbox_inches = 'tight')
     plt.close()

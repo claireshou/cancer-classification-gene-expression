@@ -77,6 +77,8 @@ ppv.plot_class_balance(test_labels, "Test Data Class Balance")
 
 predictions = final_classifier.predict(test_features)
 
+ppv.plot_confusion_matrix(test_labels, predictions)
+
 test_acc = get_accuracy(predictions, test_labels)
 test_total = test_labels.size
 test_correct = round(test_total*(test_acc/100))
