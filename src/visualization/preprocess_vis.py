@@ -16,7 +16,7 @@ def plot_class_balance(labels, title):
     plt.title(title)
     plt.grid(axis="y", linestyle="--", alpha=0.4)
     filetitle = title.replace(" ", "-")
-    filename = f"{filetitle}.png"
+    filename = f"{filetitle}"
     plt.savefig(f'figures/{filename}.png', dpi=300, bbox_inches='tight')
 
 
