@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA
+from paths import FIGURES_DIR
 
 def plot_class_balance(labels, title):
     """
@@ -15,9 +16,10 @@ def plot_class_balance(labels, title):
     plt.ylabel("Count")
     plt.title(title)
     plt.grid(axis="y", linestyle="--", alpha=0.4)
-    filetitle = title.replace(" ", "-")
-    filename = f"{filetitle}"
-    plt.savefig(f'figures/{filename}.png', dpi=300, bbox_inches='tight')
+    filename = f"{title.replace(' ', '-')}.png"
+    save_path = FIGURES_DIR / filename
+    plt.savefig(save_path, dpi=300, bbox_inches='tight')
+    plt.close()
 
 
 def plot_pca_variance(features):
@@ -31,7 +33,9 @@ def plot_pca_variance(features):
     plt.ylabel("Cumulative Explained Variance")
     plt.title("PCA Explained Variance")
     plt.grid(True)
-    plt.savefig('figures/pca-explained-variance.png', dpi=300, bbox_inches='tight')
+    save_path = FIGURES_DIR / "pca-explained-variance.png"
+    plt.savefig(save_path, dpi=300, bbox_inches='tight')
+    plt.close()
 
 
 def plot_pca_projection(features, labels, title="PCA Projection"):
@@ -47,7 +51,9 @@ def plot_pca_projection(features, labels, title="PCA Projection"):
     plt.ylabel("PC2")
     plt.title(title)
     plt.colorbar(scatter, label="Class")
-    plt.savefig('figures/pca-projection.png', dpi=300, bbox_inches='tight')
+    save_path = FIGURES_DIR / "pca-projection.png"
+    plt.savefig(save_path, dpi=300, bbox_inches='tight')
+    plt.close()
 
 def plot_feature_importances(df, top_k=20):
     """
@@ -61,4 +67,6 @@ def plot_feature_importances(df, top_k=20):
     plt.title(f"Top {top_k} Most Important Features (Random Forest)")
     plt.xlabel("Importance Score")
     plt.tight_layout()
-    plt.savefig('figures/feature-importance.png', dpi=300, bbox_inches='tight')
+    save_path = FIGURES_DIR / "feature-importance.png"
+    plt.savefig(save_path, dpi=300, bbox_inches='tight')
+    plt.close()
