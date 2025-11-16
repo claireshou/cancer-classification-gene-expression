@@ -20,7 +20,12 @@ def get_accuracy(predictions, test_labels):
 
 # Load the preprocessed training and training datasets
 train = pd.read_csv(Paths.PreprocessedDataset.train)
+train = train.drop(train.columns[0], axis=1)
 test = pd.read_csv(Paths.PreprocessedDataset.test)
+test = test.drop(test.columns[0], axis=1)
+
+print(train)
+print(test)
 
 (train_features, train_labels) = split_df(train)
 print(train_features.shape) # printing for number of features
