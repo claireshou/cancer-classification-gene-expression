@@ -4,6 +4,7 @@ import numpy as np
 from paths import Paths
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import KFold
+from sklearn.decomposition import PCA
 
 from visualization import preprocess_vis as ppv
 
@@ -102,3 +103,23 @@ test_total = test_labels.size
 test_correct = round(test_total*(test_acc/100))
 
 print(f"Testing result: {test_correct} of {test_total} predicted correctly ({round(test_acc)}%)")
+
+
+
+# Retrain the classifier on the 20 most important features
+index_importances = [(index, importance) for index, importance in enumerate(importances)]
+index_importances.sort(key=lambda tpl : tpl[1], reverse=True)
+
+important_indices = [index for (index, _) in index_importances[:20]]
+
+important_train_features = train.iloc[:, important_indices]
+important_test_features = test.iloc[:, important_indices]
+
+minimal_classifier = RandomForestClassifier(n_estimators=100, random_state=32)
+minimal_classifier.fit(important_train_features, train_labels)
+
+predictions = minimal_classifier.predict(important_test_features)
+
+accuracy = get_accuracy(test_labels, predictions)
+
+print(f"Minimal classifier accuracy: {round(accuracy)}%")
