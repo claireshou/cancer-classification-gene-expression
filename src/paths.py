@@ -1,24 +1,30 @@
-
 from dataclasses import dataclass
-import pathlib
+from pathlib import Path
+
+# directories
+BASE_DIR = Path(__file__).resolve().parent.parent 
+FIGURES_DIR = BASE_DIR / "figures"
 
 def ensure_dir (dir_path: str):
-    pathlib.Path(dir_path).mkdir(parents=True, exist_ok=True)
+    dir_path.mkdir(parents=True, exist_ok=True)
 
 # Python is maybe the worst programming language of all time.
 @dataclass
 class Paths:
     @dataclass
     class LeukemiaDataset:
-        train = "data/leukemia_dataset/data_set_ALL_AML_train.csv"
-        test = "data/leukemia_dataset/data_set_ALL_AML_independent.csv"
+        base = BASE_DIR / "data" / "leukemia_dataset"
 
-        actual = "data/leukemia_dataset/actual.csv"
+        train = base / "data_set_ALL_AML_train.csv"
+        test = base / "data_set_ALL_AML_independent.csv"
+        actual = base / "actual.csv"
 
     @dataclass
-    class PreprocessedDataset: 
-        def ensure_dir():
-            return ensure_dir("data/preprocessed")
+    class PreprocessedDataset:
+        base = BASE_DIR / "data" / "preprocessed"
 
-        train = "data/preprocessed/train.csv"
-        test = "data/preprocessed/test.csv"
+        def ensure_dir():
+            ensure_dir(Paths.PreprocessedDataset.base)
+
+        train = base / "train.csv"
+        test = base / "test.csv"
