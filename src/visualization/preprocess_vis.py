@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA
-from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+from sklearn.metrics import ConfusionMatrixDisplay
 from paths import FIGURES_DIR
 
 def plot_class_balance(labels, title):
@@ -24,7 +24,7 @@ def plot_class_balance(labels, title):
 
 def plot_pca_variance(features):
     """
-    plots varianve explained by number of components
+    plots variance explained by number of components
     """
     pca = PCA().fit(features)
     plt.figure(figsize=(6,4))
@@ -71,13 +71,17 @@ def plot_feature_importances(df, top_k=20):
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     plt.close()
 
-def plot_confusion_matrix(y_labels, predictions):
+def plot_confusion_matrix(y_labels, predictions, file_name="confusion-matrix.png", title_suffix=None):
     """
     Confustion matrix for random forest classifier
     """
+    title = "Confusion matrix for random forest classifier"
+    if title_suffix:
+        title = title + " " + title_suffix
+
     plt.figure(figsize=(8,6))
-    save_path = FIGURES_DIR / "confusion-matrix.png"
+    save_path = FIGURES_DIR / file_name
     ConfusionMatrixDisplay.from_predictions(y_labels, predictions, display_labels=["ALL", "AML"])
-    plt.title("Confusion matrix for random forest classifier")
+    plt.title(title)
     plt.savefig(save_path, dpi = 300, bbox_inches = 'tight')
     plt.close()
