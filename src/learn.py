@@ -123,3 +123,5 @@ predictions = minimal_classifier.predict(important_test_features)
 accuracy = get_accuracy(test_labels, predictions)
 
 print(f"Minimal classifier accuracy: {round(accuracy)}%")
+
+ppv.plot_confusion_matrix(test_labels, predictions, "minimal-confusion-matrix.png", "With 20 selected features")
