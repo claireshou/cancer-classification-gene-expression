@@ -1,10 +1,10 @@
-# TODO wip from: https://www.geeksforgeeks.org/dsa/random-forest-classifier-using-scikit-learn/
 
 import pandas as pd
 import numpy as np
 from paths import Paths
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import KFold
+from sklearn.decomposition import PCA
 
 from visualization import preprocess_vis as ppv
 
@@ -15,7 +15,6 @@ def split_df(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     return (features, labels)
 
 def get_accuracy(predictions, test_labels):
-
     return np.mean(predictions == test_labels)*100
 
 # Load the preprocessed training and training datasets
@@ -24,37 +23,57 @@ train = train.drop(train.columns[0], axis=1)
 test = pd.read_csv(Paths.PreprocessedDataset.test)
 test = test.drop(test.columns[0], axis=1)
 
-print(train)
-print(test)
-
 (train_features, train_labels) = split_df(train)
 print(train_features.shape) # printing for number of features
 ppv.plot_class_balance(train_labels, "Training Data Class Balance")
 ppv.plot_pca_variance(train_features)
 ppv.plot_pca_projection(train_features, train_labels)
 
+def kfold_train (dataset: tuple[np.ndarray, np.ndarray], k=10, random_state=32) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Perform k-fold validation training.
 
-# get train and validate indices
-k = 10
-kf = KFold(n_splits= k, shuffle= True, random_state= 32)
-scores = []
-# iterate over train and validation folds
-for fold, (train_ind, valid_ind) in enumerate(kf.split(train_features, train_labels)):
-    X_train, X_valid = train_features[train_ind], train_features[valid_ind]
-    Y_train, Y_valid = train_labels[train_ind], train_labels[valid_ind]
+    I LOVE KWARGS!!!
+    """
 
-    classifier = RandomForestClassifier(n_estimators=100, random_state=32)
-    classifier.fit(X_train, Y_train)
+    features, labels = dataset
 
-    y_pred = classifier.predict(X_valid)
+    all_predictions = None
+    all_labels = None
     
-    # get fold accuracy and add to scores list
-    fold_acc = get_accuracy(y_pred, Y_valid)
-    scores.append(fold_acc)
+    # get train and validate indices
+    kf = KFold(n_splits= k, shuffle=True, random_state=random_state)
+    # iterate over train and validation folds
+    for (train_ind, valid_ind) in kf.split(features, labels):
+        X_train, X_valid = features[train_ind], features[valid_ind]
+        Y_train, Y_valid = labels[train_ind], labels[valid_ind]
+
+        classifier = RandomForestClassifier(n_estimators=100, random_state=random_state)
+        classifier.fit(X_train, Y_train)
+
+        y_pred = classifier.predict(X_valid)
+
+        if all_predictions is None:
+            all_predictions = y_pred
+        else:
+            all_predictions = np.concatenate((all_predictions, y_pred))
+
+        if all_labels is None:
+            all_labels = Y_valid
+        else:
+            all_labels = np.concatenate((all_labels, Y_valid))
+            
+    return (all_predictions, all_labels)
+
+k = 10
+(k_predictions, k_labels) = kfold_train((train_features, train_labels), k)
 
 # evaluate mean score for kfold
-avg_score = np.mean(scores)
+avg_score = get_accuracy(k_predictions, k_labels)
 print(f"{k}-fold mean accuracy: {round(avg_score)}%")
+
+# confusion matrix for the k-fold classifier
+ppv.plot_confusion_matrix(k_labels, k_predictions, "k-fold-confusion-matrix.png", title_suffix=f"with k={k} folds")
 
 # refit on full
 final_classifier = RandomForestClassifier(n_estimators=100, random_state=32)
@@ -84,3 +103,25 @@ test_total = test_labels.size
 test_correct = round(test_total*(test_acc/100))
 
 print(f"Testing result: {test_correct} of {test_total} predicted correctly ({round(test_acc)}%)")
+
+
+
+# Retrain the classifier on the 20 most important features
+index_importances = [(index, importance) for index, importance in enumerate(importances)]
+index_importances.sort(key=lambda tpl : tpl[1], reverse=True)
+
+important_indices = [index for (index, _) in index_importances[:20]]
+
+important_train_features = train.iloc[:, important_indices]
+important_test_features = test.iloc[:, important_indices]
+
+minimal_classifier = RandomForestClassifier(n_estimators=100, random_state=32)
+minimal_classifier.fit(important_train_features, train_labels)
+
+predictions = minimal_classifier.predict(important_test_features)
+
+accuracy = get_accuracy(test_labels, predictions)
+
+print(f"Minimal classifier accuracy: {round(accuracy)}%")
+
+ppv.plot_confusion_matrix(test_labels, predictions, "minimal-confusion-matrix.png", "With 20 selected features")
