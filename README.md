@@ -3,11 +3,13 @@ This is the software repository for [our](https://www.medicalimageanalysis.com/)
 
 ## Repository layout (what do I find where?)
 ```
-|- container   # OCI recipes
-|- mymodule    # source code for this software module
-|- images
-|- notes       # Project organization, paper LaTex, related work, proposal, meeting notes
-|- scripts     # processing scripts, standalone CLI
+|- container                # OCI recipes
+|- data                     # folder containing all data
+    |- leukemia_dataset     # raw, unprocessed data files
+    |- preprocessed         # preprocessed data
+|- figures                  
+|- src                      # source code
+    |- visualization        # code for producing figures
 ```
 
 ## Motivation
@@ -33,7 +35,6 @@ Similar to abstract of the paper
    1. [Datasets](#data)
    2. [Preprocessing](#script)
 6. [FAQ](#faq)
-7. [REMOVE ME ON TEMPLATE](#students)
 
 
 <a name="installation"></a>
@@ -144,25 +145,3 @@ See [scripts/preprocessing.py](scripts/preprocessing.py) for the preprocessing s
 #### Help I can't figure out how function5 works
 Please create a [new issue](https://github.com/bencardoen/mial-hamarneh-repository-template/issues/new/choose) detailing concisely, yet complete what issue you encountered, in a reproducible way.
 
-
-<a name="students"></a>
-## FOR STUDENTS -- REMOVE ME
-
-This a template for you to reuse in releasing software accompanying papers.
-At a minimum, ensure your software runs in a reproducible way.
-Place your (Python) code in [mymodule/mycode.py] (or different submodules).
-Processing scripts ideally are separate from the modules
-
-Instructions on how to create packages/containers:
-
-[PIP](https://packaging.python.org/en/latest/tutorials/packaging-projects/)
-
-[Conda](https://docs.conda.io/projects/conda-build/en/latest/user-guide/tutorials/build-pkgs.html)
-
-[Singularity](https://singularity-docs.readthedocs.io/en/latest/)
-
-[Travis](https://www.travis-ci.com/)
-
-[CircleCI](https://circleci.com/)
-
-[CodeCov](https://about.codecov.io/)
