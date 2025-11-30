@@ -1,7 +1,6 @@
 import torch
 import torch.nn as nn
-from datetime import datetime
-from torch.utils.tensorboard import SummaryWriter
+from torch.utils.data import DataLoader, TensorDataset
 import numpy as np
 
 class GeneClassifier(nn.Module):
@@ -17,103 +16,85 @@ class GeneClassifier(nn.Module):
 
     def forward(self, x):
         return self.net(x).squeeze(1)
+
+def train_one_epoch(model: nn.Module, optimizer, criterion, train_loader, epoch):
+    """Train single epoch with optional explanation logging"""
+    model.train()
+    total_loss = 0
+    total_correct = 0
     
-def train_one_epoch(model: nn.Module, loss_fn, training_loader: torch.utils.data.DataLoader, epoch_index: int, tb_writer):
-    optimizer = torch.optim.SGD(model.parameters(), lr=0.001, momentum=0.9)
-
-    running_loss = 0.
-    last_loss = 0.
-
-    # Here, we use enumerate(training_loader) instead of
-    # iter(training_loader) so that we can track the batch
-    # index and do some intra-epoch reporting
-    for i, data in enumerate(training_loader):
-        # Every data instance is an input + label pair
-        inputs, labels = data
-
-        # Zero your gradients for every batch!
+    for x, y in train_loader:
         optimizer.zero_grad()
-
-        # Make predictions for this batch
-        outputs: torch.Tensor = model(inputs)
-
-        # Compute the loss and its gradients
-        loss = loss_fn(outputs, labels)
+        logits = model(x)
+        loss = criterion(logits, y)
         loss.backward()
-
-        # Adjust learning weights
         optimizer.step()
+        
+        total_loss += float(loss)
+        pred = logits.argmax(dim=-1)
+        total_correct += int((pred == y).sum())
+    
+    # scheduler.step()
 
-        # Gather data and report
-        running_loss += loss.item()
-        if i % 10 == 9:
-            last_loss = running_loss / 1000 # loss per batch
-            print('  batch {} loss: {}'.format(i + 1, last_loss))
-            tb_x = epoch_index * len(training_loader) + i + 1
-            tb_writer.add_scalar('Loss/train', last_loss, tb_x)
-            running_loss = 0.
+    avg_loss = total_loss / len(train_loader.dataset)
+    avg_accuracy = total_correct / len(train_loader.dataset)
 
-    return last_loss
+    #print(f"EPOCH {epoch + 1}: train loss {avg_loss} / accuracy {avg_accuracy}")
 
-def train_epochs (model: nn.Module, train_dataset: tuple[np.ndarray, np.ndarray], valid_dataset: tuple[np.ndarray, np.ndarray], epochs: int = 50):
+    return (avg_loss, avg_accuracy)
+
+def train_epochs (model: nn.Module, optimizer: torch.optim.Optimizer, train_dataset: tuple[np.ndarray, np.ndarray], valid_dataset: tuple[np.ndarray, np.ndarray], epochs: int = 50):
     # Convert numpy data to Torch
     train_features = torch.from_numpy(train_dataset[0]).to(dtype=torch.float32)
     train_labels = torch.from_numpy(train_dataset[1]).to(dtype=torch.float32)
 
-    train_tensor = torch.utils.data.TensorDataset(train_features, train_labels)
-    training_loader = torch.utils.data.DataLoader(dataset = train_tensor, batch_size = 4, shuffle = True)
+    train_tensor = TensorDataset(train_features, train_labels)
+    training_loader = DataLoader(dataset = train_tensor, batch_size = 4, shuffle = True)
 
     valid_features = torch.from_numpy(valid_dataset[0]).to(dtype=torch.float32)
     valid_labels = torch.from_numpy(valid_dataset[1]).to(dtype=torch.float32)
 
-    test_tensor = torch.utils.data.TensorDataset(valid_features, valid_labels) 
-    validation_loader = torch.utils.data.DataLoader(dataset = test_tensor, batch_size = 4, shuffle = True)
-
-    # Initializing in a separate cell so we can easily add more epochs to the same run
-    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    writer = SummaryWriter('runs/cmpt310_{}'.format(timestamp))
-    epoch_number = 0
+    test_tensor = TensorDataset(valid_features, valid_labels) 
+    validation_loader = DataLoader(dataset = test_tensor, batch_size = 4, shuffle = True)
 
     loss_fn = torch.nn.BCEWithLogitsLoss()
 
-    best_vloss = 1_000_000.
+    train_loss =[]
+    train_accuracy = []
+
+    valid_loss = []
+    valid_accuracy = []
 
     for epoch in range(epochs):
-        print('EPOCH {}:'.format(epoch_number + 1))
+        #print('EPOCH {}:'.format(epoch_number + 1))
 
         # Make sure gradient tracking is on, and do a pass over the data
         model.train(True)
-        avg_loss = train_one_epoch(model, loss_fn, training_loader, epoch_number, writer)
+        (avg_loss, avg_accuracy) = train_one_epoch(model, optimizer, loss_fn, training_loader, epoch)
+        train_loss.append(avg_loss)
+        train_accuracy.append(avg_accuracy)
 
-        running_vloss = 0.0
         # Set the model to evaluation mode, disabling dropout and using population
         # statistics for batch normalization.
         model.eval()
 
         # Disable gradient computation and reduce memory consumption.
         with torch.no_grad():
-            for i, vdata in enumerate(validation_loader):
-                vinputs, vlabels = vdata
-                voutputs = model(vinputs)
-                vloss = loss_fn(voutputs, vlabels)
-                running_vloss += vloss
+            total_loss = 0
+            total_correct = 0
 
-        avg_vloss = running_vloss / (i + 1)
-        print('LOSS train {} valid {}'.format(avg_loss, avg_vloss))
+            for x, y in validation_loader:
+                logits = model(x)
+                loss = loss_fn(logits, y)
 
-        # Log the running loss averaged per batch
-        # for both training and validation
-        writer.add_scalars('Training vs. Validation Loss',
-                        { 'Training' : avg_loss, 'Validation' : avg_vloss },
-                        epoch_number + 1)
-        writer.flush()
+                total_loss += float(loss)
+                pred = logits.argmax(dim=-1)
+                total_correct += int((pred == y).sum())
 
-        # Track best performance, and save the model's state
-        if avg_vloss < best_vloss:
-            best_vloss = avg_vloss
-            model_path = 'models/model_{}_{}'.format(timestamp, epoch_number)
-            torch.save(model.state_dict(), model_path)
+            avg_loss = total_loss / len(validation_loader.dataset)
+            avg_accuracy = total_correct / len(validation_loader.dataset)
 
-        epoch_number += 1
+            valid_loss.append(avg_loss)
+            valid_accuracy.append(avg_accuracy)
 
-    return model
+    return (train_loss, train_accuracy, valid_loss, valid_accuracy)

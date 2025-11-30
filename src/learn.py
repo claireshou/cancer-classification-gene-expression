@@ -7,8 +7,10 @@ from sklearn.model_selection import KFold
 from sklearn.decomposition import PCA
 from model import GeneClassifier, train_epochs
 from util import set_seed
+import torch
 
 from visualization import preprocess_vis as ppv
+from visualization import neural_net as nnv
 
 # Split features & labels
 def split_df(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
@@ -134,4 +136,9 @@ set_seed(32)
 
 model = GeneClassifier(train_features.shape[1])
 
-train_epochs(model, (train_features, train_labels), (test_features, test_labels), 100)
+optimizer = torch.optim.SGD(model.parameters(), lr=0.001, momentum=0.9)
+
+(train_loss, train_accuracy, valid_loss, valid_accuracy) = train_epochs(model, optimizer, (train_features, train_labels), (test_features, test_labels), 100)
+
+nnv.plot_loss(train_loss, valid_loss)
+nnv.plot_accuracy(train_accuracy, valid_accuracy)
