@@ -1,10 +1,12 @@
 
 import pandas as pd
 import numpy as np
+import torch
 from paths import Paths
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import KFold
 from sklearn.decomposition import PCA
+from model import GeneClassifier, train_epochs
 
 from visualization import preprocess_vis as ppv
 
@@ -125,3 +127,10 @@ accuracy = get_accuracy(test_labels, predictions)
 print(f"Minimal classifier accuracy: {round(accuracy)}%")
 
 ppv.plot_confusion_matrix(test_labels, predictions, "minimal-confusion-matrix.png", "With 20 selected features")
+
+
+# Train a neural network
+
+model = GeneClassifier(train_features.shape[1])
+
+train_epochs(model, (train_features, train_labels), (test_features, test_labels))
