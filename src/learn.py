@@ -1,12 +1,12 @@
 
 import pandas as pd
 import numpy as np
-import torch
 from paths import Paths
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import KFold
 from sklearn.decomposition import PCA
 from model import GeneClassifier, train_epochs
+from util import set_seed
 
 from visualization import preprocess_vis as ppv
 
@@ -130,7 +130,8 @@ ppv.plot_confusion_matrix(test_labels, predictions, "minimal-confusion-matrix.pn
 
 
 # Train a neural network
+set_seed(32)
 
 model = GeneClassifier(train_features.shape[1])
 
-train_epochs(model, (train_features, train_labels), (test_features, test_labels))
+train_epochs(model, (train_features, train_labels), (test_features, test_labels), 100)

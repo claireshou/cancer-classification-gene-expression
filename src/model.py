@@ -8,11 +8,11 @@ class GeneClassifier(nn.Module):
     def __init__(self, input_dim):
         super().__init__()
         self.net = nn.Sequential(
-            nn.Linear(input_dim, 128),
+            nn.Linear(input_dim, 64),
             nn.ReLU(),
-            nn.Linear(128, 64),
+            nn.Linear(64, 32),
             nn.ReLU(),
-            nn.Linear(64, 1),
+            nn.Linear(32, 1),
         )
 
     def forward(self, x):
@@ -46,7 +46,7 @@ def train_one_epoch(model: nn.Module, loss_fn, training_loader: torch.utils.data
 
         # Gather data and report
         running_loss += loss.item()
-        if i % 1000 == 999:
+        if i % 10 == 9:
             last_loss = running_loss / 1000 # loss per batch
             print('  batch {} loss: {}'.format(i + 1, last_loss))
             tb_x = epoch_index * len(training_loader) + i + 1
@@ -61,13 +61,13 @@ def train_epochs (model: nn.Module, train_dataset: tuple[np.ndarray, np.ndarray]
     train_labels = torch.from_numpy(train_dataset[1]).to(dtype=torch.float32)
 
     train_tensor = torch.utils.data.TensorDataset(train_features, train_labels)
-    training_loader = torch.utils.data.DataLoader(dataset = train_tensor, batch_size = 1, shuffle = True)
+    training_loader = torch.utils.data.DataLoader(dataset = train_tensor, batch_size = 4, shuffle = True)
 
     valid_features = torch.from_numpy(valid_dataset[0]).to(dtype=torch.float32)
     valid_labels = torch.from_numpy(valid_dataset[1]).to(dtype=torch.float32)
 
     test_tensor = torch.utils.data.TensorDataset(valid_features, valid_labels) 
-    validation_loader = torch.utils.data.DataLoader(dataset = test_tensor, batch_size = 1, shuffle = True)
+    validation_loader = torch.utils.data.DataLoader(dataset = test_tensor, batch_size = 4, shuffle = True)
 
     # Initializing in a separate cell so we can easily add more epochs to the same run
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
