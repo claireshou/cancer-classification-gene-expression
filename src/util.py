@@ -51,6 +51,8 @@ class Paths:
         nn_full_accuracy = base / "nn-full-accuracy.png"
         nn_min_loss = base / "nn-min-loss.png"
         nn_min_accuracy = base / "nn-min-accuracy.png"
+        nn_full_conf_mat = base / "nn-full-confusion-mat.png"
+        nn_red_conf_mat = base / "nn-red-confusion-mat.png"
 
 def set_seed(seed):
     random.seed(seed)

@@ -67,6 +67,7 @@ def learn_neural (train: tuple[np.ndarray, np.ndarray], test: tuple[np.ndarray, 
         preds = (logits >= 0).float()
 
     test_accuracy = (preds == Y_test).float().mean().item()
+    print(test_accuracy)
 
     # TODO NN Confusion matrix
 
@@ -120,9 +121,11 @@ def main():
     """
     Learn neural networks
     """
-    learn_neural(train, test, Paths.Figures.nn_full_loss, Paths.Figures.nn_full_accuracy)
+    (full_model, f_preds, labels) = learn_neural(train, test, Paths.Figures.nn_full_loss, Paths.Figures.nn_full_accuracy)
+    clv.plot_confusion_matrix(labels, f_preds, "Confusion Matrix for Full Model", Paths.Figures.nn_full_conf_mat)
 
-    learn_neural(important_train, important_test, Paths.Figures.nn_min_loss, Paths.Figures.nn_min_accuracy)
+    (red_model, r_preds, labels) = learn_neural(important_train, important_test, Paths.Figures.nn_min_loss, Paths.Figures.nn_min_accuracy)
+    clv.plot_confusion_matrix(labels, r_preds, "Confusion Matrix for Reduced Model", Paths.Figures.nn_red_conf_mat)
 
 if __name__ == "__main__":
     main()
