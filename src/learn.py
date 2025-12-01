@@ -30,7 +30,7 @@ def learn_forest (train: tuple[np.ndarray], test: tuple[np.ndarray], matrix_titl
     # TODO ok so these are np values but whatever man
     return classifier, predictions.ravel(), test_labels
 
-def learn_neural (train: tuple[np.ndarray, np.ndarray], test: tuple[np.ndarray, np.ndarray], loss_file_name=None, accuracy_file_name=None):
+def learn_neural (train: tuple[np.ndarray, np.ndarray], test: tuple[np.ndarray, np.ndarray], loss_file_name=None, accuracy_file_name=None, minimal=False):
     """
     Train a neural network
     """
@@ -52,9 +52,15 @@ def learn_neural (train: tuple[np.ndarray, np.ndarray], test: tuple[np.ndarray, 
     (train_loss, train_accuracy, valid_loss, valid_accuracy) = train_epochs(model, optimizer, (X_train, Y_train), (X_val, Y_val), 200)
 
     if not loss_file_name is None:
-        clv.plot_loss(train_loss, valid_loss, "Loss Curves on Full Feature Set", loss_file_name)
+        if minimal == True:
+                clv.plot_loss(train_loss, valid_loss, "Loss Curves on Reduced Feature Set", loss_file_name)
+        else:
+             clv.plot_loss(train_loss, valid_loss, "Loss Curves on Full Feature Set", loss_file_name)
     if not accuracy_file_name is None:
-        clv.plot_accuracy(train_accuracy, valid_accuracy, "Accuracy Curves on Full Feature Set", accuracy_file_name)
+        if minimal == True:
+                clv.plot_accuracy(train_accuracy, valid_accuracy, "Accuracy Curves on Reduced Feature Set", accuracy_file_name)
+        else:
+             clv.plot_accuracy(train_accuracy, valid_accuracy, "Accuracy Curves on Full Feature Set", accuracy_file_name)
 
     # evaluating NN
     model.eval()
@@ -124,7 +130,7 @@ def main():
     (full_model, f_preds, labels) = learn_neural(train, test, Paths.Figures.nn_full_loss, Paths.Figures.nn_full_accuracy)
     clv.plot_confusion_matrix(labels, f_preds, "Confusion Matrix for Full Model", Paths.Figures.nn_full_conf_mat)
 
-    (red_model, r_preds, labels) = learn_neural(important_train, important_test, Paths.Figures.nn_min_loss, Paths.Figures.nn_min_accuracy)
+    (red_model, r_preds, labels) = learn_neural(important_train, important_test, Paths.Figures.nn_min_loss, Paths.Figures.nn_min_accuracy, True)
     clv.plot_confusion_matrix(labels, r_preds, "Confusion Matrix for Reduced Model", Paths.Figures.nn_red_conf_mat)
 
 if __name__ == "__main__":
