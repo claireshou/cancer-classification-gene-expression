@@ -1,5 +1,5 @@
 import pandas as pd
-from paths import Paths
+from util import Paths
 from sklearn.preprocessing import StandardScaler
 
 # loading training and testing dataset
@@ -38,9 +38,6 @@ train_columns = df_train_t.columns[:-1]
 df_train_t[train_columns] = scaler.fit_transform(df_train_t[train_columns])
 test_columns = df_test_t.columns[:-1]
 df_test_t[test_columns] = scaler.transform(df_test_t[test_columns])
-
-# make sure the preprocessed directory exists
-Paths.PreprocessedDataset.ensure_dir()
 
 # Save to new CSV files
 df_train_t.to_csv(Paths.PreprocessedDataset.train)

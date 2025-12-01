@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from visualization import hps_acc as vhps
-from paths import Paths
+from util import Paths
 
 # data
 train = pd.read_csv(Paths.PreprocessedDataset.train)

@@ -1,209 +1,128 @@
 
 import pandas as pd
 import numpy as np
-from paths import Paths
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import KFold, train_test_split
-from sklearn.decomposition import PCA
+from sklearn.model_selection import train_test_split
 from model import GeneClassifier, train_epochs
-from util import set_seed
+from util import Paths, set_seed, split_df, get_important_features, kfold
 import torch
+from sklearn.ensemble import RandomForestClassifier
 
-from visualization import preprocess_vis as ppv
-from visualization import neural_net as nnv
+from visualization import preprocess as ppv
+from visualization import classifier as clv
 
-# Split features & labels
-def split_df(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
-    features = df.iloc[:, :-1].values
-    labels = df.iloc[:, -1].values
-    return (features, labels)
-
-def get_accuracy(predictions, test_labels):
-    return np.mean(predictions == test_labels)*100
-
-# Load the preprocessed training and training datasets
-train = pd.read_csv(Paths.PreprocessedDataset.train)
-train = train.drop(train.columns[0], axis=1)
-test = pd.read_csv(Paths.PreprocessedDataset.test)
-test = test.drop(test.columns[0], axis=1)
-
-(train_features, train_labels) = split_df(train)
-print(train_features.shape) # printing for number of features
-ppv.plot_class_balance(train_labels, "Training Data Class Balance")
-ppv.plot_pca_variance(train_features)
-ppv.plot_pca_projection(train_features, train_labels)
-
-def kfold_train (dataset: tuple[np.ndarray, np.ndarray], k=10, random_state=32) -> tuple[np.ndarray, np.ndarray]:
+def learn_forest (train: tuple[np.ndarray], test: tuple[np.ndarray], matrix_title=None, matrix_save_path=None):
     """
-    Perform k-fold validation training.
-
-    I LOVE KWARGS!!!
+    Fit a random forest to the full training set
     """
 
-    features, labels = dataset
+    (train_features, train_labels) = train
+    (test_features, test_labels) = test
 
-    all_predictions = None
-    all_labels = None
-    
-    # get train and validate indices
-    kf = KFold(n_splits= k, shuffle=True, random_state=random_state)
-    # iterate over train and validation folds
-    for (train_ind, valid_ind) in kf.split(features, labels):
-        X_train, X_valid = features[train_ind], features[valid_ind]
-        Y_train, Y_valid = labels[train_ind], labels[valid_ind]
+    classifier = RandomForestClassifier(n_estimators=100, random_state=32)
+    classifier.fit(train_features, train_labels)
 
-        classifier = RandomForestClassifier(n_estimators=100, random_state=random_state)
-        classifier.fit(X_train, Y_train)
+    # test the classifier
+    predictions = classifier.predict(test_features)
 
-        y_pred = classifier.predict(X_valid)
+    if not matrix_save_path is None: 
+        clv.plot_confusion_matrix(test_labels, predictions, matrix_title, matrix_save_path)
 
-        if all_predictions is None:
-            all_predictions = y_pred
-        else:
-            all_predictions = np.concatenate((all_predictions, y_pred))
+    # TODO ok so these are np values but whatever man
+    return classifier, predictions.ravel(), test_labels
 
-        if all_labels is None:
-            all_labels = Y_valid
-        else:
-            all_labels = np.concatenate((all_labels, Y_valid))
-            
-    return (all_predictions, all_labels)
+def learn_neural (train: tuple[np.ndarray, np.ndarray], test: tuple[np.ndarray, np.ndarray], loss_file_name=None, accuracy_file_name=None):
+    """
+    Train a neural network
+    """
 
-k = 10
-(k_predictions, k_labels) = kfold_train((train_features, train_labels), k)
+    (train_features, train_labels) = train
+    (test_features, test_labels) = test
 
-# evaluate mean score for kfold
-avg_score = get_accuracy(k_predictions, k_labels)
-print(f"{k}-fold mean accuracy: {round(avg_score)}%")
+    X_train, X_val, Y_train, Y_val = train_test_split(
+        train_features,
+        train_labels,
+        test_size=0.1, # 10% validation but maybe this whole thing changes for k-fold cv....
+        random_state=32,
+        stratify=train_labels  # IMPORTANT!!!!!! for class imbalance
+    )
 
-# confusion matrix for the k-fold classifier
-ppv.plot_confusion_matrix(k_labels, k_predictions, "k-fold-confusion-matrix.png", title_suffix=f"with k={k} folds")
+    model = GeneClassifier(train_features.shape[1])
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.001, momentum=0.9)
 
-# refit on full
-final_classifier = RandomForestClassifier(n_estimators=100, random_state=32)
-final_classifier.fit(train_features, train_labels)
+    (train_loss, train_accuracy, valid_loss, valid_accuracy) = train_epochs(model, optimizer, (X_train, Y_train), (X_val, Y_val), 200)
 
-# feature importances (for feature selection)
-importances = final_classifier.feature_importances_
-feature_names = train.columns[:-1] # ignore label
+    if not loss_file_name is None:
+        clv.plot_loss(train_loss, valid_loss, "Loss Curves on Full Feature Set", loss_file_name)
+    if not accuracy_file_name is None:
+        clv.plot_accuracy(train_accuracy, valid_accuracy, "Accuracy Curves on Full Feature Set", accuracy_file_name)
 
-feat_imp_df = pd.DataFrame({
-    "feature": feature_names,
-    "importance": importances
-})
+    # evaluating NN
+    model.eval()
 
-ppv.plot_feature_importances(feat_imp_df)
+    X_test = torch.from_numpy(test_features).float()
+    Y_test = torch.from_numpy(test_labels).float().unsqueeze(1)
 
-# test the classifier
-(test_features, test_labels) = split_df(test)
-ppv.plot_class_balance(test_labels, "Test Data Class Balance")
+    with torch.no_grad():
+        logits = model(X_test)
+        preds = (logits >= 0).float()
 
-predictions = final_classifier.predict(test_features)
+    test_accuracy = (preds == Y_test).float().mean().item()
 
-ppv.plot_confusion_matrix(test_labels, predictions)
+    # TODO NN Confusion matrix
 
-test_acc = get_accuracy(predictions, test_labels)
-test_total = test_labels.size
-test_correct = round(test_total*(test_acc/100))
+    return model, preds, test_labels
 
-print(f"Testing result: {test_correct} of {test_total} predicted correctly ({round(test_acc)}%)")
+def main():
+    set_seed(32)
 
+    # Load the preprocessed training and training datasets
+    train_df = pd.read_csv(Paths.PreprocessedDataset.train)
+    train_df = train_df.drop(train_df.columns[0], axis=1)
+    test_df = pd.read_csv(Paths.PreprocessedDataset.test)
+    test_df = test_df.drop(test_df.columns[0], axis=1)
 
+    # Split testing & training datasets, and plot their class balances
+    (train_features, train_labels) = split_df(train_df)
+    ppv.plot_class_balance(train_labels, "Training Data Class Balance", Paths.Figures.train_class_balance)
+    (test_features, test_labels) = split_df(test_df)
+    ppv.plot_class_balance(test_labels, "Test Data Class Balance", Paths.Figures.test_class_balance)
 
-# Retrain the classifier on the 20 most important features
-index_importances = [(index, importance) for index, importance in enumerate(importances)]
-index_importances.sort(key=lambda tpl : tpl[1], reverse=True)
+    # Do a PCA on the training dataset and plot that
+    ppv.plot_pca_variance(train_features)
+    ppv.plot_pca_projection(train_features, train_labels)
 
-important_indices = [index for (index, _) in index_importances[:20]]
+    # Form dataset tuples to pass into training helpers
+    train = (train_features, train_labels)
+    test = (test_features, test_labels)
 
-important_train_features = train.iloc[:, important_indices]
-important_test_features = test.iloc[:, important_indices]
+    """
+    Learn random forest classifiers
+    """
+    # Train a full-fat classifier
+    classifier, _, _ = learn_forest(train, test, "Confusion matrix for Random Forest Classifier", Paths.Figures.rf_full_mat)
 
-minimal_classifier = RandomForestClassifier(n_estimators=100, random_state=32)
-minimal_classifier.fit(important_train_features, train_labels)
+    # feature importances (for feature selection)
+    importances = classifier.feature_importances_
+    clv.plot_importances(importances, train_df)
 
-predictions = minimal_classifier.predict(important_test_features)
+    # Form new 'important features only' tuples 
+    (important_train_features, important_test_features) = get_important_features(importances, train_df, test_df)
+    important_train = (important_train_features, train_labels)
+    important_test = (important_test_features, test_labels)
 
-accuracy = get_accuracy(test_labels, predictions)
+    # Train a minimal classifier
+    learn_forest(important_train, important_test, "Confusion matrix for Minimal Random Forest Classifier", Paths.Figures.rf_min_mat)
 
-print(f"Minimal classifier accuracy: {round(accuracy)}%")
+    (k_forest_pred, k_forest_labels) = kfold(learn_forest, train)
 
-ppv.plot_confusion_matrix(test_labels, predictions, "minimal-confusion-matrix.png", "With 20 selected features")
+    clv.plot_confusion_matrix(k_forest_labels, k_forest_pred, "Confusion matrix for Random Forest Classifier with k=10 folds", Paths.Figures.rf_kfold_mat)
 
+    """
+    Learn neural networks
+    """
+    learn_neural(train, test, Paths.Figures.nn_full_loss, Paths.Figures.nn_full_accuracy)
 
-# Train a neural network
-set_seed(32)
+    learn_neural(important_train, important_test, Paths.Figures.nn_min_loss, Paths.Figures.nn_min_accuracy)
 
-X_train, X_val, Y_train, Y_val = train_test_split(
-    train_features,
-    train_labels,
-    test_size=0.1, # 10% validation but maybe this whole thing changes for k-fold cv....
-    random_state=32,
-    stratify=train_labels  # IMPORTANT!!!!!! for class imbalance
-)
-
-print(X_train.shape, X_val.shape)
-
-model = GeneClassifier(train_features.shape[1])
-
-optimizer = torch.optim.SGD(model.parameters(), lr=0.001, momentum=0.9)
-
-(train_loss, train_accuracy, valid_loss, valid_accuracy) = train_epochs(model, optimizer, (X_train, Y_train), (X_val, Y_val), 200)
-
-nnv.plot_loss(train_loss, valid_loss, "Loss Curves on Full Feature Set", "nn-loss-full.png")
-nnv.plot_accuracy(train_accuracy, valid_accuracy, "Accuracy Curves on Full Feature Set", "nn-accuracy-full.png")
-
-# evaluating NN
-model.eval()
-
-X_test = torch.from_numpy(test_features).float()
-Y_test = torch.from_numpy(test_labels).float().unsqueeze(1)
-
-with torch.no_grad():
-    logits = model(X_test)
-    preds = (logits >= 0).float()
-
-test_accuracy = (preds == Y_test).float().mean().item()
-
-print(f"Test Accuracy: {test_accuracy:.4f}")
-
-
-# on reduced feature set
-# Train a neural network
-
-X_train, X_val, Y_train, Y_val = train_test_split(
-    important_train_features,
-    train_labels,
-    test_size=0.1,
-    random_state=32,
-    stratify=train_labels
-)
-
-X_train = X_train.to_numpy()
-X_val   = X_val.to_numpy()
-
-print(X_train.shape, X_val.shape)
-
-
-model = GeneClassifier(important_train_features.shape[1])
-optimizer = torch.optim.SGD(model.parameters(), lr=0.001, momentum=0.9)
-
-
-(train_loss, train_accuracy, valid_loss, valid_accuracy) = train_epochs(model, optimizer, (X_train, Y_train), (X_val, Y_val), 200)
-
-nnv.plot_loss(train_loss, valid_loss, "Loss Curves on Reduced Feature Set", "nn-loss-red.png")
-nnv.plot_accuracy(train_accuracy, valid_accuracy, "Accuracy Curves on Reduced Feature Set", "nn-accuracy-red.png")
-
-model.eval()
-
-X_test = important_test_features.to_numpy()
-X_test = torch.from_numpy(X_test).float()
-Y_test = torch.from_numpy(test_labels).float().unsqueeze(1)
-
-with torch.no_grad():
-    logits = model(X_test)
-    preds = (logits >= 0).float()
-
-test_accuracy = (preds == Y_test).float().mean().item()
-
-print(f"Test Accuracy: {test_accuracy:.4f}")
+if __name__ == "__main__":
+    main()

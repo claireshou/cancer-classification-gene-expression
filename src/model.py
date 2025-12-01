@@ -11,8 +11,6 @@ class GeneClassifier(nn.Module):
             nn.ReLU(),
             nn.Linear(32, 8),
             nn.ReLU(),
-
-            # ! CLAIRE: setting this to 1 means we get a 'label score', but 2 can't be computed by our loss function
             nn.Linear(8, 1),
         )
 
@@ -28,8 +26,6 @@ def train_one_epoch(model: nn.Module, optimizer, criterion, train_loader, epoch)
     for x, y in train_loader:
         optimizer.zero_grad()
         logits = model(x)
-
-        # ! CLAIRE: this is where the loss function gets angry. argmax won't have gradients, will it?
         loss = criterion(logits, y)
         loss.backward()
         optimizer.step()
@@ -95,12 +91,7 @@ def train_epochs (model: nn.Module, optimizer: torch.optim.Optimizer, train_data
 
                 total_loss += float(loss)
 
-                # ! CLAIRE: sorry for the debugslop. If the model has one output, we get a (batch size) x 1 tensor out, so argmax gets us the biggest value of the batch 
-                #print(logits)
-
                 pred = (logits > 0).long()
-
-                #print(pred, y)
 
                 total_correct += int((pred == y).sum())
 
