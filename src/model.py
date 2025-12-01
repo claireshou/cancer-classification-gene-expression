@@ -11,7 +11,9 @@ class GeneClassifier(nn.Module):
             nn.ReLU(),
             nn.Linear(64, 32),
             nn.ReLU(),
-            nn.Linear(32, 1),
+
+            # ! CLAIRE: setting this to 1 means we get a 'label score', but 2 can't be computed by our loss function
+            nn.Linear(32, 2),
         )
 
     def forward(self, x):
@@ -26,6 +28,8 @@ def train_one_epoch(model: nn.Module, optimizer, criterion, train_loader, epoch)
     for x, y in train_loader:
         optimizer.zero_grad()
         logits = model(x)
+
+        # ! CLAIRE: this is where the loss function gets angry. argmax won't have gradients, will it?
         loss = criterion(logits, y)
         loss.backward()
         optimizer.step()
@@ -49,13 +53,13 @@ def train_epochs (model: nn.Module, optimizer: torch.optim.Optimizer, train_data
     train_labels = torch.from_numpy(train_dataset[1]).to(dtype=torch.float32)
 
     train_tensor = TensorDataset(train_features, train_labels)
-    training_loader = DataLoader(dataset = train_tensor, batch_size = 4, shuffle = True)
+    training_loader = DataLoader(dataset = train_tensor, batch_size = 8, shuffle = True)
 
     valid_features = torch.from_numpy(valid_dataset[0]).to(dtype=torch.float32)
     valid_labels = torch.from_numpy(valid_dataset[1]).to(dtype=torch.float32)
 
     test_tensor = TensorDataset(valid_features, valid_labels) 
-    validation_loader = DataLoader(dataset = test_tensor, batch_size = 4, shuffle = True)
+    validation_loader = DataLoader(dataset = test_tensor, batch_size = 8, shuffle = True)
 
     loss_fn = torch.nn.BCEWithLogitsLoss()
 
@@ -64,6 +68,9 @@ def train_epochs (model: nn.Module, optimizer: torch.optim.Optimizer, train_data
 
     valid_loss = []
     valid_accuracy = []
+
+    all_predictions = []
+    all_labels = []
 
     for epoch in range(epochs):
         #print('EPOCH {}:'.format(epoch_number + 1))
@@ -88,7 +95,16 @@ def train_epochs (model: nn.Module, optimizer: torch.optim.Optimizer, train_data
                 loss = loss_fn(logits, y)
 
                 total_loss += float(loss)
+
+                # ! CLAIRE: sorry for the debugslop. If the model has one output, we get a (batch size) x 1 tensor out, so argmax gets us the biggest value of the batch 
+                print(logits)
+
                 pred = logits.argmax(dim=-1)
+
+                print(pred, y)
+
+                print()
+
                 total_correct += int((pred == y).sum())
 
             avg_loss = total_loss / len(validation_loader.dataset)
