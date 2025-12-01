@@ -7,17 +7,17 @@ class GeneClassifier(nn.Module):
     def __init__(self, input_dim):
         super().__init__()
         self.net = nn.Sequential(
-            nn.Linear(input_dim, 64),
+            nn.Linear(input_dim, 32),
             nn.ReLU(),
-            nn.Linear(64, 32),
+            nn.Linear(32, 8),
             nn.ReLU(),
 
             # ! CLAIRE: setting this to 1 means we get a 'label score', but 2 can't be computed by our loss function
-            nn.Linear(32, 2),
+            nn.Linear(8, 1),
         )
 
     def forward(self, x):
-        return self.net(x).squeeze(1)
+        return self.net(x)
 
 def train_one_epoch(model: nn.Module, optimizer, criterion, train_loader, epoch):
     """Train single epoch with optional explanation logging"""
@@ -35,10 +35,9 @@ def train_one_epoch(model: nn.Module, optimizer, criterion, train_loader, epoch)
         optimizer.step()
         
         total_loss += float(loss)
-        pred = logits.argmax(dim=-1)
+        pred = (logits > 0).float()
         total_correct += int((pred == y).sum())
     
-    # scheduler.step()
 
     avg_loss = total_loss / len(train_loader.dataset)
     avg_accuracy = total_correct / len(train_loader.dataset)
@@ -49,14 +48,14 @@ def train_one_epoch(model: nn.Module, optimizer, criterion, train_loader, epoch)
 
 def train_epochs (model: nn.Module, optimizer: torch.optim.Optimizer, train_dataset: tuple[np.ndarray, np.ndarray], valid_dataset: tuple[np.ndarray, np.ndarray], epochs: int = 50):
     # Convert numpy data to Torch
-    train_features = torch.from_numpy(train_dataset[0]).to(dtype=torch.float32)
-    train_labels = torch.from_numpy(train_dataset[1]).to(dtype=torch.float32)
+    train_features = torch.from_numpy(train_dataset[0]).float()
+    train_labels = torch.from_numpy(train_dataset[1]).float().unsqueeze(1)
 
     train_tensor = TensorDataset(train_features, train_labels)
     training_loader = DataLoader(dataset = train_tensor, batch_size = 8, shuffle = True)
 
-    valid_features = torch.from_numpy(valid_dataset[0]).to(dtype=torch.float32)
-    valid_labels = torch.from_numpy(valid_dataset[1]).to(dtype=torch.float32)
+    valid_features = torch.from_numpy(valid_dataset[0]).float()
+    valid_labels = torch.from_numpy(valid_dataset[1]).float().unsqueeze(1)
 
     test_tensor = TensorDataset(valid_features, valid_labels) 
     validation_loader = DataLoader(dataset = test_tensor, batch_size = 8, shuffle = True)
@@ -97,13 +96,11 @@ def train_epochs (model: nn.Module, optimizer: torch.optim.Optimizer, train_data
                 total_loss += float(loss)
 
                 # ! CLAIRE: sorry for the debugslop. If the model has one output, we get a (batch size) x 1 tensor out, so argmax gets us the biggest value of the batch 
-                print(logits)
+                #print(logits)
 
-                pred = logits.argmax(dim=-1)
+                pred = (logits > 0).long()
 
-                print(pred, y)
-
-                print()
+                #print(pred, y)
 
                 total_correct += int((pred == y).sum())
 

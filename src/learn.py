@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 from paths import Paths
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import KFold
+from sklearn.model_selection import KFold, train_test_split
 from sklearn.decomposition import PCA
 from model import GeneClassifier, train_epochs
 from util import set_seed
@@ -134,11 +134,76 @@ ppv.plot_confusion_matrix(test_labels, predictions, "minimal-confusion-matrix.pn
 # Train a neural network
 set_seed(32)
 
+X_train, X_val, Y_train, Y_val = train_test_split(
+    train_features,
+    train_labels,
+    test_size=0.1, # 10% validation but maybe this whole thing changes for k-fold cv....
+    random_state=32,
+    stratify=train_labels  # IMPORTANT!!!!!! for class imbalance
+)
+
+print(X_train.shape, X_val.shape)
+
 model = GeneClassifier(train_features.shape[1])
 
 optimizer = torch.optim.SGD(model.parameters(), lr=0.001, momentum=0.9)
 
-(train_loss, train_accuracy, valid_loss, valid_accuracy) = train_epochs(model, optimizer, (train_features, train_labels), (test_features, test_labels), 100)
+(train_loss, train_accuracy, valid_loss, valid_accuracy) = train_epochs(model, optimizer, (X_train, Y_train), (X_val, Y_val), 200)
 
-nnv.plot_loss(train_loss, valid_loss)
-nnv.plot_accuracy(train_accuracy, valid_accuracy)
+nnv.plot_loss(train_loss, valid_loss, "Loss Curves on Full Feature Set", "nn-loss-full.png")
+nnv.plot_accuracy(train_accuracy, valid_accuracy, "Accuracy Curves on Full Feature Set", "nn-accuracy-full.png")
+
+# evaluating NN
+model.eval()
+
+X_test = torch.from_numpy(test_features).float()
+Y_test = torch.from_numpy(test_labels).float().unsqueeze(1)
+
+with torch.no_grad():
+    logits = model(X_test)
+    preds = (logits >= 0).float()
+
+test_accuracy = (preds == Y_test).float().mean().item()
+
+print(f"Test Accuracy: {test_accuracy:.4f}")
+
+
+# on reduced feature set
+# Train a neural network
+
+X_train, X_val, Y_train, Y_val = train_test_split(
+    important_train_features,
+    train_labels,
+    test_size=0.1,
+    random_state=32,
+    stratify=train_labels
+)
+
+X_train = X_train.to_numpy()
+X_val   = X_val.to_numpy()
+
+print(X_train.shape, X_val.shape)
+
+
+model = GeneClassifier(important_train_features.shape[1])
+optimizer = torch.optim.SGD(model.parameters(), lr=0.001, momentum=0.9)
+
+
+(train_loss, train_accuracy, valid_loss, valid_accuracy) = train_epochs(model, optimizer, (X_train, Y_train), (X_val, Y_val), 200)
+
+nnv.plot_loss(train_loss, valid_loss, "Loss Curves on Reduced Feature Set", "nn-loss-red.png")
+nnv.plot_accuracy(train_accuracy, valid_accuracy, "Accuracy Curves on Reduced Feature Set", "nn-accuracy-red.png")
+
+model.eval()
+
+X_test = important_test_features.to_numpy()
+X_test = torch.from_numpy(X_test).float()
+Y_test = torch.from_numpy(test_labels).float().unsqueeze(1)
+
+with torch.no_grad():
+    logits = model(X_test)
+    preds = (logits >= 0).float()
+
+test_accuracy = (preds == Y_test).float().mean().item()
+
+print(f"Test Accuracy: {test_accuracy:.4f}")

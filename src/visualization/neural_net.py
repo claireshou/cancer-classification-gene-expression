@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 from paths import FIGURES_DIR
 
 
-def plot_loss (train_loss, valid_loss):
+def plot_loss (train_loss, valid_loss, title, filename):
     """
     plot training loss vs validation loss by epoch
     """
@@ -13,17 +13,17 @@ def plot_loss (train_loss, valid_loss):
     plt.plot(valid_loss, label="Validation loss")
     plt.xlabel("Epoch")
     plt.ylabel("Loss")
-    plt.title("Training vs Validation loss by Epoch")
+    plt.title(title)
 
     plt.grid(True)
     plt.legend()
 
-    save_path = FIGURES_DIR / "nn-loss.png"
+    save_path = FIGURES_DIR / filename
 
     plt.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close()
 
-def plot_accuracy (training, validation):
+def plot_accuracy (training, validation, title, filename):
     """
     Plot training accuracy vs validation accuracy by epoch
     """
@@ -33,12 +33,12 @@ def plot_accuracy (training, validation):
     plt.plot(validation, label="Validation accuracy")
     plt.xlabel("Epoch")
     plt.ylabel("Accuracy")
-    plt.title("Training vs Validation accuracy by Epoch")
+    plt.title(title)
 
     plt.grid(True)
     plt.legend()
 
-    save_path = FIGURES_DIR / "nn-accuracy.png"
+    save_path = FIGURES_DIR / filename
 
     plt.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close()
