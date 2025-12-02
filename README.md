@@ -1,9 +1,8 @@
-# CMPT 310 Term Project
-This is the software repository for [our](https://www.medicalimageanalysis.com/) [paper](#cite) solving problem x in a novel way.
+# Cancer Classification from Gene Expression - CMPT 310 Term Project - Group 22
+Our project trains a classifier to predict cancer type from patient gene expression data. We compare the performance of 2 different types of models, random forest and a neural network for binary classification on Acute Myeloid Leukemia (AML) and Acute Lymphoblastic Leukemia (ALL). The dataset we are using is from kaggle and contains 72 patients with 7130 gene expressions, each of these patients either have AML or ALL.
 
 ## Repository layout (what do I find where?)
 ```
-|- container                # OCI recipes
 |- data                     # folder containing all data
     |- leukemia_dataset     # raw, unprocessed data files
     |- preprocessed         # preprocessed data
@@ -14,23 +13,14 @@ This is the software repository for [our](https://www.medicalimageanalysis.com/)
 
 ## Motivation
 
-Short description of 
-- problem in field (e.g. cancer)
-- what is current solution (handdrawn segmentation)
-- what this software does to solve it (sota segmentation)
-- proposed impact (accelerated/accurate diagnosis)
-Similar to abstract of the paper
+AML and ALL claims over 1,400 Canadian lives annually, distinguishing these symptomatically similar cancers is critical because they require vastly different treatments.
 
 
 ## Table of contents
 1. [Installation](#install)
-2. [Test](#test)
-3. [Usage](#usage)
-4. [Cite](#cite)
-5. [Reproducing results](#repro)
-   1. [Datasets](#data)
-   2. [Preprocessing](#script)
-6. [FAQ](#faq)
+2. [Reproducing Results](#reproducing)
+
+
 
 
 <a name="installation"></a>
@@ -47,97 +37,30 @@ pip install mysoftware
 ```
 
 ##### Conda
+Please ensure that you have conda installed and run the following
 ```bash
-conda install mysoftware
+conda env create --name cancer_classification_310 --file=environment.yml
 ```
-or using the environment
+
+Then activate the conda environment by running the following
 ```bash
-conda env create --name myproject --file=myproject.yml
-```
-#### Container
-##### Singularity
-###### Building from recipes
-```bash
-sudo singularity build container/singularityrecipe.def
-```
-##### Released images
-```bash
-singularity pull repo:image.version
+conda activate cancer_classification_310
 ```
 
-<a name="test"></a>
-## Test
-To run the tests ensuring the installation is valid, please run
+
+<a name="reproducing"></a>
+## Reproducing Results
+Ensure the conda enviroment is active and cd into the /src folder.
+
+To reproduce the results in our paper, run the following command
 ```
-python -m mymodule.testmycode
+python learn.py
 ```
-Which should result in
+Which should result in training and testing of both models and all figure generations.
 
-![](images/test.png)
 
-<a name="usage"></a>
-## Usage
-### Example snippets
-Example inference on in silico data
-
-```python
-import seaborn as sns
-import mysoftware.preprocessing as stk
-import numpy as np
-np.random.seed(42)
-silico_data = stk.generate_insilico(args)
-q = stk.infer(silico_data)
-sns.boxplot(x='method', y='accuracy', data=q)
+To run the hyperparameter sweep, run the following command
 ```
-
-### Notebooks
-See [notebooks/example.ipynb](notebooks/example.ipynb) for an example interactive workflow.
-
-### API
-
-See [docs](docs/docs.pdf) for the complete API documentation
-
-<a name="cite"></a>
-## Cite
-```bibtext
-@article{you2023,
-  title={yourtitle},
-  author={authors et al},
-  year={2023},
-  publisher={venue}
-}
+python test_hps.py
 ```
-
-<a name="repro"></a>
-## Reproducing our published results
-### Data
-#### In silico
-See [mysoftware/insilico] on how to generate our in silico datasets.
-For your convenience, this can be downloaded as well:
-```bash
-mkdir insilico && cd insilico
-wget -O insilico.hdf5 https://mydatarepo/insilico.hdf5
-```
-
-#### Real world
-```bash
-mkdir mydata
-wget -O dataset.hdf5 https://mydatarepo/dataset.hdf5
-```
-Ensure the checksums match
-```bash
-md5sum dataset.hdf5
-```
-should produce
-```bash
-4a4f224c7b7c871855fd307ae323be93 dataset.hdf5
-```
-
-#### Pre/post processing code
-See [scripts/preprocessing.py](scripts/preprocessing.py) for the preprocessing scripts that configure the dataset and generate the plots
-
-<a name="faq"></a>
-## FAQ
-#### Help I can't figure out how function5 works
-Please create a [new issue](https://github.com/bencardoen/mial-hamarneh-repository-template/issues/new/choose) detailing concisely, yet complete what issue you encountered, in a reproducible way.
-
+Which should result in the 

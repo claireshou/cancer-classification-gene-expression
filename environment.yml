@@ -12,5 +12,3 @@ dependencies:
   - pytorch
   - torchvision
   - torchaudio
-  - tensorboard-data-server
-  - tensorboard
