@@ -25,16 +25,6 @@ AML and ALL claims over 1,400 Canadian lives annually, distinguishing these symp
 
 <a name="installation"></a>
 ### Installation
-#### Local
-```bash
-git clone <thisrepo>
-# build instructions
-```
-
-##### Pip
-```bash
-pip install mysoftware
-```
 
 ##### Conda
 Please ensure that you have conda installed and run the following
@@ -50,7 +40,10 @@ conda activate cancer_classification_310
 
 <a name="reproducing"></a>
 ## Reproducing Results
-Ensure the conda enviroment is active and cd into the /src folder.
+Ensure the conda enviroment is active and navigate into the src folder.
+```bash
+cd src/
+```
 
 To reproduce the results in our paper, run the following command
 ```
@@ -63,4 +56,12 @@ To run the hyperparameter sweep, run the following command
 ```
 python test_hps.py
 ```
-Which should result in the 
+Which should result in generating the parallel coordinates plot 
+
+
+To preprocess the data (however the preprocessed data is already provided), run the following command
+```
+python preprocess.py
+```
+Which should result in the train.csv and test.csv generatation located in /data/preprocessed
+
