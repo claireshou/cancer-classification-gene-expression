@@ -56,7 +56,7 @@ To run the hyperparameter sweep, run the following command
 ```
 python test_hps.py
 ```
-Which should result in generating the parallel coordinates plot
+Which should result in generating the parallel coordinates plot  
 *Note: this may take a few minutes as many Random Forest models are trained in this process* 
 
 
