@@ -1,3 +1,8 @@
+"""
+Data Preprocessing Script.
+Cleans gene expression data, merges with truth labels,
+normalizes features, and saves prepared datasets.
+"""
 import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA

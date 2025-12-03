@@ -13,7 +13,6 @@ def ensure_dir (dir_path: str):
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Python is maybe the worst programming language of all time.
 @dataclass
 class Paths:
     @dataclass

@@ -1,3 +1,6 @@
+"""
+Plot and save a confusion matrix for any given set of predictions and labels.
+"""
 import pandas as pd
 import matplotlib.pyplot as plt
 from sklearn.metrics import ConfusionMatrixDisplay
@@ -5,7 +8,7 @@ from util import Paths
 
 def plot_confusion_matrix(y_labels, predictions, title: str, save_path):
     """
-    Confustion matrix for random forest classifier
+    Confusion matrix for random forest classifier
     """
     plt.figure(figsize=(8,6))
     ConfusionMatrixDisplay.from_predictions(y_labels, predictions, display_labels=["ALL", "AML"])
@@ -36,9 +39,9 @@ def plot_importances(importances, train: pd.DataFrame, top_k: int = 20):
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     plt.close()
 
-def plot_loss (train_loss, valid_loss, title, save_path):
+def plot_loss(train_loss, valid_loss, title, save_path):
     """
-    plot training loss vs validation loss by epoch
+    Plot training vs validation metrics over epochs.
     """
 
     plt.figure(figsize=(6,4))

@@ -20,6 +20,7 @@ def _cv_score(
     k: int = 10,
     random_state: int = 32,
 ) -> tuple[float, float, float]:
+    """Internal helper to calculate K-Fold cross-validation scores for a specific parameter set."""
     kf = KFold(n_splits=k, shuffle=True, random_state=random_state)
     val_scores = []
 
@@ -46,6 +47,10 @@ def grid_search_cv(
     k: int = 10,
     random_state: int = 32,
 ) -> pd.DataFrame:
+    """
+    Perform an exhaustive grid search over specified parameter values.
+    Returns a DataFrame containing validation accuracy, std deviation, and test accuracy.
+    """
     keys, vals = zip(*grid.items())
     rows = []
     for vcomb in itertools.product(*vals):
@@ -66,6 +71,7 @@ def plot_3D(
     title: str | None = None,
     figsize: Tuple[int, int] = (10, 7),
 ):
+    """Generate and return a 3D scatter plot figure for hyperparameter analysis."""
     fig = plt.figure(figsize=figsize)
     ax  = fig.add_subplot(111, projection="3d")
     p = ax.scatter(
@@ -153,14 +159,14 @@ def plot_parallel(
     colours = cmap(norm(acc))
 
     # Draw lines
-    rng = np.random.default_rng(42)    # reproducible tiny jitter
+    rng = np.random.default_rng(32)    # reproducible tiny jitter
     for row, colour in zip(z, colours):
         # tiny vertical & horizontal noise so identical curves separate
         jit = rng.normal(0, noise_amt, size=row.shape)
         jit[0] = 0
         row = row + jit
 
-        # horizontal micro-shift
+        # horizontal jitter
         x_base = np.linspace(0, n_dim - 1, n_dim * 3 - 2, endpoint=True) if smooth else np.arange(n_dim)
         x_noise = x_base + rng.normal(0, 0.01, size=x_base.shape)
 
@@ -169,20 +175,11 @@ def plot_parallel(
             codes = [Path.MOVETO] + [Path.CURVE4] * (len(verts) - 1)
             path = Path(verts, codes)
 
-            # white outline
-            # host.add_patch(
-            #     patches.PathPatch(path, facecolor='none', lw=lw * 3,
-            #                       edgecolor='white', alpha=0.5)
-            # )
-            # coloured line
             host.add_patch(
                 patches.PathPatch(path, facecolor='none', lw=lw,
                                   edgecolor=colour, alpha=alpha)
             )
         else:
-            # white outline
-            # host.plot(x_noise, row, color='white', lw=lw * 3, alpha=0.6)
-            # coloured line
             host.plot(x_noise, row, color=colour, lw=lw, alpha=alpha)
 
     return host

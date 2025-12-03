@@ -18,6 +18,7 @@ def learn_forest (train: tuple[np.ndarray], test: tuple[np.ndarray], matrix_titl
     (train_features, train_labels) = train
     (test_features, test_labels) = test
 
+    # Parameters derived from grid search results (see test_hps.py)
     classifier = RandomForestClassifier(max_depth=2, min_samples_leaf=1, n_estimators=128, random_state=32)
     classifier.fit(train_features, train_labels)
 
@@ -27,7 +28,6 @@ def learn_forest (train: tuple[np.ndarray], test: tuple[np.ndarray], matrix_titl
     if not matrix_save_path is None: 
         clv.plot_confusion_matrix(test_labels, predictions, matrix_title, matrix_save_path)
 
-    # TODO ok so these are np values but whatever man
     return classifier, predictions.ravel(), test_labels
 
 def learn_neural (train: tuple[np.ndarray, np.ndarray], test: tuple[np.ndarray, np.ndarray], loss_file_name=None, accuracy_file_name=None, minimal=False):
@@ -41,12 +41,13 @@ def learn_neural (train: tuple[np.ndarray, np.ndarray], test: tuple[np.ndarray, 
     X_train, X_val, Y_train, Y_val = train_test_split(
         train_features,
         train_labels,
-        test_size=0.1, # 10% validation but maybe this whole thing changes for k-fold cv....
+        test_size=0.1, # 10% validation
         random_state=32,
-        stratify=train_labels  # IMPORTANT!!!!!! for class imbalance
+        stratify=train_labels  # important for class imbalance
     )
 
     model = GeneClassifier(train_features.shape[1])
+    # Standard practice lr, momentum
     optimizer = torch.optim.SGD(model.parameters(), lr=0.001, momentum=0.9)
 
     (train_loss, train_accuracy, valid_loss, valid_accuracy) = train_epochs(model, optimizer, (X_train, Y_train), (X_val, Y_val), 200)
@@ -73,9 +74,6 @@ def learn_neural (train: tuple[np.ndarray, np.ndarray], test: tuple[np.ndarray, 
         preds = (logits >= 0).float()
 
     test_accuracy = (preds == Y_test).float().mean().item()
-    print(test_accuracy)
-
-    # TODO NN Confusion matrix
 
     return model, preds, test_labels
 
@@ -109,7 +107,7 @@ def main():
     classifier, _, _ = learn_forest(train, test, "CM for RF Classifier", Paths.Figures.rf_full_mat)
 
     total_nodes = sum(tree.tree_.node_count for tree in classifier.estimators_)
-    print(f"Model Complexity: {total_nodes} total nodes across {classifier.n_estimators} trees.")
+    print(f"Random Forest Model Complexity: {total_nodes} total nodes across {classifier.n_estimators} trees.")
 
     # feature importances (for feature selection)
     importances = classifier.feature_importances_
@@ -127,9 +125,7 @@ def main():
 
     clv.plot_confusion_matrix(k_forest_labels, k_forest_pred, "Confusion matrix for Random Forest Classifier with k=10 folds", Paths.Figures.rf_kfold_mat)
 
-    """
-    Learn neural networks
-    """
+    # Learn NNs
     (full_model, f_preds, labels) = learn_neural(train, test, Paths.Figures.nn_full_loss, Paths.Figures.nn_full_accuracy)
     clv.plot_confusion_matrix(labels, f_preds, "CM for NN Classifier", Paths.Figures.nn_full_conf_mat)
 

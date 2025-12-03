@@ -1,3 +1,8 @@
+"""
+Hyperparameter Search Script.
+Performs grid search for the Random Forest classifier and generates
+visualization plots (3D and Parallel Coordinates) for analysis.
+"""
 import pandas as pd
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
@@ -13,7 +18,7 @@ test_df = test_df.drop(test_df.columns[0], axis=1)
 X_full, y_train = train_df.iloc[:, :-1], train_df.iloc[:, -1]
 X_test_full, y_test = test_df.iloc[:, :-1], test_df.iloc[:, -1]
 
-# feature selection (zingle)
+# Train temporary RF to identify top features
 rf_temp = RandomForestClassifier(n_estimators=100, random_state=32)
 rf_temp.fit(X_full, y_train)
 importances = rf_temp.feature_importances_
@@ -35,7 +40,7 @@ results = vhps.grid_search_cv(X_train.values, y_train.values,
 # Print table
 print(results.sort_values("test_acc", ascending=False).head(50))
 
-# Visuals
+# Generate 3-D and Parallel Coordinate plots
 results_clean = results.dropna(subset=["max_depth"]).copy()
 
 # 3-D

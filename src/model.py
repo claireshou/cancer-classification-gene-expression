@@ -17,8 +17,8 @@ class GeneClassifier(nn.Module):
     def forward(self, x):
         return self.net(x)
 
-def train_one_epoch(model: nn.Module, optimizer, criterion, train_loader, epoch):
-    """Train single epoch with optional explanation logging"""
+def train_one_epoch(model: nn.Module, optimizer, criterion, train_loader):
+    """Train the model for a single epoch and return average loss and accuracy."""
     model.train()
     total_loss = 0
     total_correct = 0
@@ -38,11 +38,13 @@ def train_one_epoch(model: nn.Module, optimizer, criterion, train_loader, epoch)
     avg_loss = total_loss / len(train_loader.dataset)
     avg_accuracy = total_correct / len(train_loader.dataset)
 
-    #print(f"EPOCH {epoch + 1}: train loss {avg_loss} / accuracy {avg_accuracy}")
-
     return (avg_loss, avg_accuracy)
 
 def train_epochs (model: nn.Module, optimizer: torch.optim.Optimizer, train_dataset: tuple[np.ndarray, np.ndarray], valid_dataset: tuple[np.ndarray, np.ndarray], epochs: int = 50):
+    """
+    Execute the full training loop for N epochs.
+    Returns lists of loss and accuracy history for training and validation sets.
+    """
     # Convert numpy data to Torch
     train_features = torch.from_numpy(train_dataset[0]).float()
     train_labels = torch.from_numpy(train_dataset[1]).float().unsqueeze(1)
@@ -68,11 +70,9 @@ def train_epochs (model: nn.Module, optimizer: torch.optim.Optimizer, train_data
     all_labels = []
 
     for epoch in range(epochs):
-        #print('EPOCH {}:'.format(epoch_number + 1))
-
         # Make sure gradient tracking is on, and do a pass over the data
         model.train(True)
-        (avg_loss, avg_accuracy) = train_one_epoch(model, optimizer, loss_fn, training_loader, epoch)
+        (avg_loss, avg_accuracy) = train_one_epoch(model, optimizer, loss_fn, training_loader)
         train_loss.append(avg_loss)
         train_accuracy.append(avg_accuracy)
 
