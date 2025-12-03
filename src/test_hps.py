@@ -4,12 +4,14 @@ from sklearn.ensemble import RandomForestClassifier
 from visualization import hps_acc as vhps
 from util import Paths
 
-# data
-train = pd.read_csv(Paths.PreprocessedDataset.train)
-test  = pd.read_csv(Paths.PreprocessedDataset.test)
+# Load the preprocessed training and training datasets
+train_df = pd.read_csv(Paths.PreprocessedDataset.train)
+train_df = train_df.drop(train_df.columns[0], axis=1)
+test_df = pd.read_csv(Paths.PreprocessedDataset.test)
+test_df = test_df.drop(test_df.columns[0], axis=1)
 
-X_full, y_train = train.iloc[:, :-1], train.iloc[:, -1]
-X_test_full, y_test = test.iloc[:, :-1], test.iloc[:, -1]
+X_full, y_train = train_df.iloc[:, :-1], train_df.iloc[:, -1]
+X_test_full, y_test = test_df.iloc[:, :-1], test_df.iloc[:, -1]
 
 # feature selection (zingle)
 rf_temp = RandomForestClassifier(n_estimators=100, random_state=32)
@@ -23,7 +25,7 @@ X_test  = X_test_full.iloc[:, top20_idx]
 grid = {
     "max_depth":        [1, 2, 3, 4, 6, 8, 12, 16],
     "min_samples_leaf": [1, 2, 4, 8],
-    "n_estimators":     [1, 2, 4, 8, 16, 32, 64, 128, 256],
+    "n_estimators":     [1, 2, 4, 8, 16, 32, 64, 128, 256, 512],
     "random_state":     [32],
 }
 
@@ -31,7 +33,7 @@ results = vhps.grid_search_cv(X_train.values, y_train.values,
                               X_test.values,  y_test.values, grid)
 
 # Print table
-print(results.sort_values("test_acc", ascending=False).head(20))
+print(results.sort_values("test_acc", ascending=False).head(50))
 
 # Visuals
 results_clean = results.dropna(subset=["max_depth"]).copy()

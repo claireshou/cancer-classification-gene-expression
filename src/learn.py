@@ -18,7 +18,7 @@ def learn_forest (train: tuple[np.ndarray], test: tuple[np.ndarray], matrix_titl
     (train_features, train_labels) = train
     (test_features, test_labels) = test
 
-    classifier = RandomForestClassifier(n_estimators=100, random_state=32)
+    classifier = RandomForestClassifier(max_depth=2, min_samples_leaf=1, n_estimators=128, random_state=32)
     classifier.fit(train_features, train_labels)
 
     # test the classifier
@@ -106,7 +106,10 @@ def main():
     Learn random forest classifiers
     """
     # Train a full-fat classifier
-    classifier, _, _ = learn_forest(train, test, "Confusion matrix for Random Forest Classifier", Paths.Figures.rf_full_mat)
+    classifier, _, _ = learn_forest(train, test, "CM for RF Classifier", Paths.Figures.rf_full_mat)
+
+    total_nodes = sum(tree.tree_.node_count for tree in classifier.estimators_)
+    print(f"Model Complexity: {total_nodes} total nodes across {classifier.n_estimators} trees.")
 
     # feature importances (for feature selection)
     importances = classifier.feature_importances_
@@ -118,7 +121,7 @@ def main():
     important_test = (important_test_features, test_labels)
 
     # Train a minimal classifier
-    learn_forest(important_train, important_test, "Confusion matrix for Minimal Random Forest Classifier", Paths.Figures.rf_min_mat)
+    learn_forest(important_train, important_test, "CM for Reduced RF Classifier", Paths.Figures.rf_min_mat)
 
     (k_forest_pred, k_forest_labels) = kfold(learn_forest, train)
 
@@ -128,10 +131,10 @@ def main():
     Learn neural networks
     """
     (full_model, f_preds, labels) = learn_neural(train, test, Paths.Figures.nn_full_loss, Paths.Figures.nn_full_accuracy)
-    clv.plot_confusion_matrix(labels, f_preds, "Confusion Matrix for Full Model", Paths.Figures.nn_full_conf_mat)
+    clv.plot_confusion_matrix(labels, f_preds, "CM for NN Classifier", Paths.Figures.nn_full_conf_mat)
 
     (red_model, r_preds, labels) = learn_neural(important_train, important_test, Paths.Figures.nn_min_loss, Paths.Figures.nn_min_accuracy, True)
-    clv.plot_confusion_matrix(labels, r_preds, "Confusion Matrix for Reduced Model", Paths.Figures.nn_red_conf_mat)
+    clv.plot_confusion_matrix(labels, r_preds, "CM for Reduced NN Classifier", Paths.Figures.nn_red_conf_mat)
 
 if __name__ == "__main__":
     main()
